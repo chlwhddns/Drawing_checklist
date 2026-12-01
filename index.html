@@ -14,7 +14,7 @@ main{max-width:720px;margin:auto;padding:18px 14px 40px}header{padding:10px 4px 
 progress{width:100%;height:12px;margin:10px 0;accent-color:var(--accent)}
 h2{font-size:1.05rem;margin:0 0 12px}
 label.item{display:flex;align-items:flex-start;gap:11px;padding:10px 3px;border-bottom:1px solid #eee;line-height:1.45}
-label.item:last-child{border:0}input[type=checkbox]{width:20px;height:20px;margin:1px 0;accent-color:var(--accent);flex-shrink:0}
+label.item:last-child{border:0}.itemrow{display:flex;align-items:flex-start;gap:8px}.itemrow label.item{flex:1}.deleteitem{background:#fff1f1;color:#a33131;padding:7px 10px;margin:5px 0;font-size:.85rem}input[type=checkbox]{width:20px;height:20px;margin:1px 0;accent-color:var(--accent);flex-shrink:0}
 textarea{width:100%;border:1px solid #ddd;border-radius:12px;padding:12px;font:inherit;min-height:90px;resize:vertical;margin:5px 0 12px}
 button{border:0;border-radius:12px;padding:12px 15px;font:inherit;font-weight:650;background:#171717;color:white;margin:4px 4px 4px 0}
 button.secondary{background:#e8e8e8;color:#171717}button.danger{background:#fff1f1;color:#a33131}
@@ -28,7 +28,7 @@ button.secondary{background:#e8e8e8;color:#171717}button.danger{background:#fff1
 <progress id="bar" max="100" value="0"></progress><div class="small" id="count">0 / 0 항목</div>
 <label for="date"><strong>점검 날짜</strong></label><input class="date" type="date" id="date">
 </section>
-<div id="sections"></div>
+<div id="sections"></div><section class="card" id="customCard"><h2>➕ 내 체크 항목</h2><div id="customList"></div><div class="actions"><input id="newCustom" placeholder="추가할 점검 항목" style="flex:1;min-width:160px;padding:12px;border:1px solid #ddd;border-radius:12px;font:inherit"><button id="addCustom">항목 추가</button></div></section>
 <section class="card"><h2>📝 오늘 가장 놓친 것</h2><textarea id="weak" placeholder="오늘 그림에서 놓친 부분"></textarea>
 <h2>🎯 내일 가장 먼저 조질 것 (1개)</h2><textarea id="next" placeholder="내일 그림에서 가장 먼저 해결할 것"></textarea>
 <div class="actions"><button id="copy">기록 복사</button><button class="secondary" id="export">전체 기록 내보내기</button><button class="danger" id="reset">오늘 체크 초기화</button></div><div class="toast" id="toast"></div>
@@ -47,17 +47,20 @@ const sections = [
 ["8. 주제 · 배경 · 표현",["주제를 강조하는 방향으로 작업했는가?","배경을 불필요하게 복잡하게 만들지 않았는가?","주제와 배경의 강약 관계를 고려했는가?","표현 의도를 작업 전에 정했는가?"]]
 ];
 const dateEl=document.getElementById('date'),weakEl=document.getElementById('weak'),nextEl=document.getElementById('next');
+let customItems=[];try{customItems=JSON.parse(localStorage.getItem('drawingCustomItems')||'[]')}catch(e){}
 const today=new Date(), offset=today.getTimezoneOffset(); const local=new Date(today.getTime()-offset*60000).toISOString().slice(0,10);
 dateEl.value=local; let store={}; try{store=JSON.parse(localStorage.getItem('drawingChecklist')||'{}')}catch(e){}
 const root=document.getElementById('sections');
 sections.forEach((sec,i)=>{let card=document.createElement('section');card.className='card';card.innerHTML='<h2>'+sec[0]+'</h2>';sec[1].forEach((item,j)=>{let label=document.createElement('label');label.className='item';let cb=document.createElement('input');cb.type='checkbox';cb.dataset.key=i+'-'+j;label.append(cb,document.createTextNode(item));card.append(label)});root.append(card)});
-function load(){let d=store[dateEl.value]||{};document.querySelectorAll('input[type=checkbox][data-key]').forEach(c=>c.checked=!!d.checks?.[c.dataset.key]);weakEl.value=d.weak||'';nextEl.value=d.next||'';update()}
+function renderCustom(){let box=document.getElementById('customList');box.innerHTML='';customItems.forEach((item,idx)=>{let row=document.createElement('div');row.className='itemrow';let label=document.createElement('label');label.className='item';let cb=document.createElement('input');cb.type='checkbox';cb.dataset.key='custom-'+item.id;label.append(cb,document.createTextNode(item.text));let del=document.createElement('button');del.className='deleteitem';del.textContent='삭제';del.onclick=()=>{if(confirm('이 항목을 목록에서 삭제할까?')){customItems.splice(idx,1);localStorage.setItem('drawingCustomItems',JSON.stringify(customItems));renderCustom();load()}};row.append(label,del);box.append(row)});}
+function load(){let d=store[dateEl.value]||{};document.querySelectorAll('input[type=checkbox][data-key]').forEach(c=>c.checked=!!d.checks?.[c.dataset.key]);weakEl.value=d.weak||'';nextEl.value=d.next||'';renderCustom();update()}
 function save(){let d=store[dateEl.value]||{checks:{}};d.checks=d.checks||{};document.querySelectorAll('input[type=checkbox][data-key]').forEach(c=>d.checks[c.dataset.key]=c.checked);d.weak=weakEl.value;d.next=nextEl.value;store[dateEl.value]=d;localStorage.setItem('drawingChecklist',JSON.stringify(store));update()}
 function update(){let cs=[...document.querySelectorAll('input[type=checkbox][data-key]')],n=cs.filter(c=>c.checked).length,p=Math.round(n/cs.length*100);document.getElementById('pct').textContent=p+'%';document.getElementById('bar').value=p;document.getElementById('count').textContent=n+' / '+cs.length+' 항목'}
 document.addEventListener('change',e=>{if(e.target.matches('input[type=checkbox]'))save()});weakEl.addEventListener('input',save);nextEl.addEventListener('input',save);dateEl.addEventListener('change',load);
 function msg(s){document.getElementById('toast').textContent=s;setTimeout(()=>document.getElementById('toast').textContent='',2500)}
+document.getElementById('addCustom').onclick=()=>{let inp=document.getElementById('newCustom'),v=inp.value.trim();if(!v)return;customItems.push({id:Date.now().toString(),text:v});localStorage.setItem('drawingCustomItems',JSON.stringify(customItems));inp.value='';renderCustom();load();msg('항목 추가 완료')};document.getElementById('newCustom').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('addCustom').click()});
 document.getElementById('reset').onclick=()=>{if(confirm('선택한 날짜의 체크와 메모를 초기화할까?')){store[dateEl.value]={checks:{},weak:'',next:''};localStorage.setItem('drawingChecklist',JSON.stringify(store));load();msg('초기화 완료')}};
-document.getElementById('copy').onclick=async()=>{let d=store[dateEl.value]||{},lines=['기초디자인 체크 기록 '+dateEl.value,''];sections.forEach((s,i)=>{lines.push(s[0]);s[1].forEach((x,j)=>lines.push((d.checks?.[i+'-'+j]?'[x] ':'[ ] ')+x));lines.push('')});lines.push('오늘 가장 놓친 것: '+(d.weak||''),'내일 가장 먼저 조질 것: '+(d.next||''));try{await navigator.clipboard.writeText(lines.join('\n'));msg('기록을 복사했어!')}catch(e){msg('복사 기능은 브라우저 권한이 필요할 수 있어')}};
+document.getElementById('copy').onclick=async()=>{let d=store[dateEl.value]||{},lines=['기초디자인 체크 기록 '+dateEl.value,''];sections.forEach((s,i)=>{lines.push(s[0]);s[1].forEach((x,j)=>lines.push((d.checks?.[i+'-'+j]?'[x] ':'[ ] ')+x));lines.push('')});lines.push('내 체크 항목');customItems.forEach(x=>lines.push((d.checks?.['custom-'+x.id]?'[x] ':'[ ] ')+x.text));lines.push('');lines.push('오늘 가장 놓친 것: '+(d.weak||''),'내일 가장 먼저 조질 것: '+(d.next||''));try{await navigator.clipboard.writeText(lines.join('\n'));msg('기록을 복사했어!')}catch(e){msg('복사 기능은 브라우저 권한이 필요할 수 있어')}};
 document.getElementById('export').onclick=()=>{let blob=new Blob([JSON.stringify(store,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='실기체크기록.json';a.click();URL.revokeObjectURL(a.href);msg('백업 파일 내보내기 시작')};
 load();
 </script><script>
