@@ -1,1 +1,69 @@
-
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#171717"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
+<title>실기 체크리스트</title>
+<style>
+:root{color-scheme:light;--bg:#f5f5f5;--card:#fff;--ink:#171717;--muted:#6b7280;--accent:#18794e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Noto Sans KR',sans-serif}
+main{max-width:720px;margin:auto;padding:18px 14px 40px}header{padding:10px 4px 18px}h1{margin:0;font-size:1.6rem}header p{color:var(--muted);margin:.4rem 0}
+.card{background:var(--card);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 2px 10px #0000000a}
+.date{width:100%;font:inherit;padding:10px;border:1px solid #ddd;border-radius:12px;background:white}
+.progressrow{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+progress{width:100%;height:12px;margin:10px 0;accent-color:var(--accent)}
+h2{font-size:1.05rem;margin:0 0 12px}
+label.item{display:flex;align-items:flex-start;gap:11px;padding:10px 3px;border-bottom:1px solid #eee;line-height:1.45}
+label.item:last-child{border:0}.itemrow{display:flex;align-items:flex-start;gap:8px}.itemrow label.item{flex:1}.deleteitem{background:#fff1f1;color:#a33131;padding:7px 10px;margin:5px 0;font-size:.85rem}input[type=checkbox]{width:20px;height:20px;margin:1px 0;accent-color:var(--accent);flex-shrink:0}
+textarea{width:100%;border:1px solid #ddd;border-radius:12px;padding:12px;font:inherit;min-height:90px;resize:vertical;margin:5px 0 12px}
+button{border:0;border-radius:12px;padding:12px 15px;font:inherit;font-weight:650;background:#171717;color:white;margin:4px 4px 4px 0}
+button.secondary{background:#e8e8e8;color:#171717}button.danger{background:#fff1f1;color:#a33131}
+.small{color:var(--muted);font-size:.88rem}.actions{display:flex;flex-wrap:wrap}.toast{color:var(--accent);min-height:1.3em}
+</style>
+</head>
+<body><main>
+<header><h1>🎨 실기 체크리스트</h1><p>매일 그림을 마친 뒤, 실행 여부를 점검해.</p></header>
+<section class="card">
+<div class="progressrow"><span>오늘의 점검률</span><span id="pct">0%</span></div>
+<progress id="bar" max="100" value="0"></progress><div class="small" id="count">0 / 0 항목</div>
+<label for="date"><strong>점검 날짜</strong></label><input class="date" type="date" id="date">
+</section>
+<div id="sections"></div><section class="card" id="customCard"><h2>➕ 내 체크 항목</h2><div id="customList"></div><div class="actions"><input id="newCustom" placeholder="추가할 점검 항목" style="flex:1;min-width:160px;padding:12px;border:1px solid #ddd;border-radius:12px;font:inherit"><button id="addCustom">항목 추가</button></div></section>
+<section class="card"><h2>📝 오늘 가장 놓친 것</h2><textarea id="weak" placeholder="오늘 그림에서 놓친 부분"></textarea>
+<h2>🎯 내일 가장 먼저 조질 것 (1개)</h2><textarea id="next" placeholder="내일 그림에서 가장 먼저 해결할 것"></textarea>
+<div class="actions"><button id="copy">기록 복사</button><button class="secondary" id="export">전체 기록 내보내기</button><button class="danger" id="reset">오늘 체크 초기화</button></div><div class="toast" id="toast"></div>
+</section>
+<p class="small">날짜별 체크와 메모는 이 브라우저 기기에 자동 저장돼. 브라우저 데이터 삭제 시 기록도 지워질 수 있어. 전체 기록 내보내기로 백업할 수 있어.</p>
+</main>
+<script>
+const sections = [
+["1. 스케치 · 구도",["주제를 가능한 한 크게 잡았는가?","자신 없는 주제를 무작정 선택하지 않았는가?","투시와 형태를 먼저 확인했는가?","윗면·옆면·아랫면을 구분했는가?","큰 어둠과 작은 어둠을 생각하며 스케치했는가?","색칠할 면과 어둠을 생각하고 스케치했는가?","운동감과 공간감을 고려했는가?"]],
+["2. 명암 · 면 처리",["어둠을 선이 아닌 면으로 잡았는가?","큰 어둠부터 작은 어둠 순으로 처리했는가?","그림자를 충분히 진하게 잡았는가?","틈을 의도적으로 만들고 넓게 확보했는가?","다크를 남길 부분을 미리 남겨뒀는가?","가장 어두운 부분을 명확히 정했는가?","명암을 자신 있게 처리했는가?"]],
+["3. 채색 · 색 단계",["채색 전에 색과 명암의 흐름을 생각했는가?","CG 7 → 5 → 3을 의식했는가?","기본색 → 밝은색 → 원색 → 색연필 → 다크 → 화이트 순서를 지켰는가?","원색을 넣을 부분을 미리 남겨뒀는가?","밝은 면·중간톤·어두운 면의 차이가 분명한가?","중간톤을 검정으로 무작정 어둡게 하지 않았는가?","색이 탁해지거나 뭉치지 않도록 조절했는가?"]],
+["4. 붓 · 물감",["털선보다 면 중심으로 붓을 사용했는가?","붓질을 자신 있게 쓸었는가?","물감이 뭉치거나 지나치게 풀어지지 않았는가?","배경을 불필요하게 복잡하게 칠하지 않았는가?","지저분해졌을 때 무리하게 덧칠하지 않았는가?"]],
+["5. 강조 · 마무리",["주제가 배경보다 명확하게 강조되는가?","가장 명확하게 보여줄 부분에 집중했는가?","화이트를 넣기 전에 뒤쪽 명암을 확인했는가?","화이트를 무작정 밝게 넣지 않았는가?","반사광과 하이라이트를 의도적으로 배치했는가?","전체를 보며 지나치게 정리하거나 풀어진 부분을 확인했는가?","형태·구도·투시·공간감·색감·선을 전체적으로 확인했는가?"]],
+["6. 마인드",["이론을 믿고 확실하게 실행했는가?","망설이기보다 정한 방향으로 밀고 나갔는가?","한 부분에 매몰되지 않고 전체를 봤는가?","가장 먼저 해결할 수 있는 문제부터 처리했는가?","자신 있게 그렸는가?"]],
+["7. 강약 · 형태 · 시간",["강한 부분은 강하게 처리했는가?","형태를 명확하게 잡았는가?","불필요하게 시간을 끌지 않았는가?","강약 차이가 분명하게 나타나는가?","강조점을 먼저 정하고 작업했는가?"]],
+["8. 주제 · 배경 · 표현",["주제를 강조하는 방향으로 작업했는가?","배경을 불필요하게 복잡하게 만들지 않았는가?","주제와 배경의 강약 관계를 고려했는가?","표현 의도를 작업 전에 정했는가?"]]
+];
+const dateEl=document.getElementById('date'),weakEl=document.getElementById('weak'),nextEl=document.getElementById('next');
+let customItems=[];try{customItems=JSON.parse(localStorage.getItem('drawingCustomItems')||'[]')}catch(e){}
+const today=new Date(), offset=today.getTimezoneOffset(); const local=new Date(today.getTime()-offset*60000).toISOString().slice(0,10);
+dateEl.value=local; let store={}; try{store=JSON.parse(localStorage.getItem('drawingChecklist')||'{}')}catch(e){}
+const root=document.getElementById('sections');
+sections.forEach((sec,i)=>{let card=document.createElement('section');card.className='card';card.innerHTML='<h2>'+sec[0]+'</h2>';sec[1].forEach((item,j)=>{let label=document.createElement('label');label.className='item';let cb=document.createElement('input');cb.type='checkbox';cb.dataset.key=i+'-'+j;label.append(cb,document.createTextNode(item));card.append(label)});root.append(card)});
+function renderCustom(){let box=document.getElementById('customList');box.innerHTML='';customItems.forEach((item,idx)=>{let row=document.createElement('div');row.className='itemrow';let label=document.createElement('label');label.className='item';let cb=document.createElement('input');cb.type='checkbox';cb.dataset.key='custom-'+item.id;label.append(cb,document.createTextNode(item.text));let del=document.createElement('button');del.className='deleteitem';del.textContent='삭제';del.onclick=()=>{if(confirm('이 항목을 목록에서 삭제할까?')){customItems.splice(idx,1);localStorage.setItem('drawingCustomItems',JSON.stringify(customItems));renderCustom();load()}};row.append(label,del);box.append(row)});}
+function load(){let d=store[dateEl.value]||{};document.querySelectorAll('input[type=checkbox][data-key]').forEach(c=>c.checked=!!d.checks?.[c.dataset.key]);weakEl.value=d.weak||'';nextEl.value=d.next||'';renderCustom();update()}
+function save(){let d=store[dateEl.value]||{checks:{}};d.checks=d.checks||{};document.querySelectorAll('input[type=checkbox][data-key]').forEach(c=>d.checks[c.dataset.key]=c.checked);d.weak=weakEl.value;d.next=nextEl.value;store[dateEl.value]=d;localStorage.setItem('drawingChecklist',JSON.stringify(store));update()}
+function update(){let cs=[...document.querySelectorAll('input[type=checkbox][data-key]')],n=cs.filter(c=>c.checked).length,p=Math.round(n/cs.length*100);document.getElementById('pct').textContent=p+'%';document.getElementById('bar').value=p;document.getElementById('count').textContent=n+' / '+cs.length+' 항목'}
+document.addEventListener('change',e=>{if(e.target.matches('input[type=checkbox]'))save()});weakEl.addEventListener('input',save);nextEl.addEventListener('input',save);dateEl.addEventListener('change',load);
+function msg(s){document.getElementById('toast').textContent=s;setTimeout(()=>document.getElementById('toast').textContent='',2500)}
+document.getElementById('addCustom').onclick=()=>{let inp=document.getElementById('newCustom'),v=inp.value.trim();if(!v)return;customItems.push({id:Date.now().toString(),text:v});localStorage.setItem('drawingCustomItems',JSON.stringify(customItems));inp.value='';renderCustom();load();msg('항목 추가 완료')};document.getElementById('newCustom').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('addCustom').click()});
+document.getElementById('reset').onclick=()=>{if(confirm('선택한 날짜의 체크와 메모를 초기화할까?')){store[dateEl.value]={checks:{},weak:'',next:''};localStorage.setItem('drawingChecklist',JSON.stringify(store));load();msg('초기화 완료')}};
+document.getElementById('copy').onclick=async()=>{let d=store[dateEl.value]||{},lines=['기초디자인 체크 기록 '+dateEl.value,''];sections.forEach((s,i)=>{lines.push(s[0]);s[1].forEach((x,j)=>lines.push((d.checks?.[i+'-'+j]?'[x] ':'[ ] ')+x));lines.push('')});lines.push('내 체크 항목');customItems.forEach(x=>lines.push((d.checks?.['custom-'+x.id]?'[x] ':'[ ] ')+x.text));lines.push('');lines.push('오늘 가장 놓친 것: '+(d.weak||''),'내일 가장 먼저 조질 것: '+(d.next||''));try{await navigator.clipboard.writeText(lines.join('\n'));msg('기록을 복사했어!')}catch(e){msg('복사 기능은 브라우저 권한이 필요할 수 있어')}};
+document.getElementById('export').onclick=()=>{let blob=new Blob([JSON.stringify(store,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='실기체크기록.json';a.click();URL.revokeObjectURL(a.href);msg('백업 파일 내보내기 시작')};
+load();
+</script><script>
+if ('serviceWorker' in navigator) { window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{})); }
+</script>
+</body></html>
