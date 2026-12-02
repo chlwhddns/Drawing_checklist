@@ -1,0 +1,1 @@
+업데이트: 기존 GitHub 저장소에 index.html, manifest.json, sw.js를 업로드하여 덮어쓰기/업데이트하세요. 캐시 버전은 v2로 변경되어 있습니다.
